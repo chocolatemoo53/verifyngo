@@ -2,18 +2,46 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"net"
 	"strings"
 	"time"
 )
 
+var errNoPrefixes = errors.New("no prefixes returned")
+
 type whoisRADb struct {
-	Addr    string
-	Timeout time.Duration
+	Addr       string
+	Timeout    time.Duration
+	Attempts   int
+	RetryDelay time.Duration
 }
 
 func (w *whoisRADb) FetchASNets(asn int) ([]net.IPNet, error) {
+	attempts := w.Attempts
+	if attempts < 1 {
+		attempts = 3
+	}
+	delay := w.RetryDelay
+	if delay == 0 {
+		delay = 2 * time.Second
+	}
+	var err error
+	for attempt := 1; attempt <= attempts; attempt++ {
+		var nets []net.IPNet
+		nets, err = w.fetchOnce(asn)
+		if err == nil || errors.Is(err, errNoPrefixes) {
+			return nets, err
+		}
+		if attempt < attempts {
+			time.Sleep(delay * time.Duration(attempt))
+		}
+	}
+	return nil, fmt.Errorf("after %d attempts: %w", attempts, err)
+}
+
+func (w *whoisRADb) fetchOnce(asn int) ([]net.IPNet, error) {
 	conn, err := net.DialTimeout("tcp", w.Addr, w.Timeout)
 	if err != nil {
 		return nil, err
@@ -53,7 +81,7 @@ func (w *whoisRADb) FetchASNets(asn int) ([]net.IPNet, error) {
 		return nil, err
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("no prefixes returned for AS%d", asn)
+		return nil, fmt.Errorf("%w for AS%d", errNoPrefixes, asn)
 	}
 	return out, nil
 }
