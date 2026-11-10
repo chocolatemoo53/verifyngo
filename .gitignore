@@ -16,3 +16,9 @@ go.work.sum
 .idea/
 .vscode/
 verifyngo
+
+# Sweet Search local index
+.sweet-search/
+
+# sweet-search: machine-specific (local memory path); written by `sweet-search init`
+/.claude/rules/sweet-search.md

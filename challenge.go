@@ -79,257 +79,7 @@ const challengeTpl = `<!DOCTYPE html>
   }
 </script>
 {{end}}
-{{if .FontURL}}<link rel="stylesheet" href="{{.FontURL}}">{{end}}
-<style nonce="{{.Nonce}}">
-  :root {
-    --cp-accent: {{.AccentColor}};
-    --cp-bg: {{.BackgroundColor}};
-    --cp-text: {{.TextColor}};
-    --cp-font: {{.FontFamily}};
-  }
-  * { box-sizing: border-box; }
-  button, input, select, textarea { font-family: inherit; }
-  :focus-visible {
-    outline: 2px solid var(--cp-accent);
-    outline-offset: 2px;
-  }
-  html, body {
-    margin: 0;
-    padding: 0;
-    background: {{.BackgroundColor}};
-    background: var(--cp-bg);
-    color: {{.TextColor}};
-    color: var(--cp-text);
-    font-family: var(--cp-font);
-  }
-  body.verifyngo-challenge {
-    min-height: 100vh;
-    min-height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 1.25rem;
-  }
-  main.verifyngo-card {
-    position: relative;
-    width: 100%;
-    max-width: 30rem;
-    text-align: center;
-    padding: 2rem 1.75rem;
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--cp-bg) 85%, white 6%);
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
-  }
-  .verifyngo-logo {
-    max-width: 4rem;
-    width: 25%;
-    height: auto;
-    margin-bottom: 1rem;
-  }
-  .verifyngo-title {
-    font-size: 1.4rem;
-    font-weight: 700;
-    color: var(--cp-accent);
-    margin: 0 0 0.75rem;
-  }
-  .verifyngo-status {
-    font-size: 0.95rem;
-    line-height: 1.5;
-    color: var(--cp-text);
-    margin: 0 0 1rem;
-  }
-  .verifyngo-status em { color: var(--cp-accent); font-style: normal; }
-  .verifyngo-widget {
-    margin: 1.25rem 0;
-  }
-  cap-widget, .cf-turnstile {
-    display: inline-block;
-    max-width: 100%;
-  }
-  details.verifyngo-details {
-    text-align: left;
-    margin: 1.25rem 0 0.5rem;
-    font-size: 0.85rem;
-    color: var(--cp-text);
-  }
-  details.verifyngo-details summary {
-    cursor: pointer;
-    color: var(--cp-accent);
-    font-weight: 600;
-    margin-bottom: 0.5rem;
-  }
-  footer.verifyngo-footer {
-    text-align: center;
-    margin-top: 1rem;
-    font-size: 0.8rem;
-    color: var(--cp-text);
-  }
-  footer.verifyngo-footer a,
-  footer.verifyngo-footer a:visited {
-    color: var(--cp-accent);
-    text-decoration: underline;
-  }
-  .verifyngo-switch-wrap {
-    margin-top: 0.5rem;
-  }
-  .verifyngo-switch {
-    margin-top: 0.75rem;
-    font-size: 0.9rem;
-    color: var(--cp-text);
-  }
-  .verifyngo-switch-label {
-    display: block;
-    margin-bottom: 0.5rem;
-    text-align: center;
-  }
-  .verifyngo-switch-options {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr));
-    gap: 0.5rem;
-  }
-  .verifyngo-switch-current,
-  .verifyngo-switch a,
-  .verifyngo-switch a:visited {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.35rem 0.3rem;
-    border-radius: 12px;
-    text-align: center;
-    text-transform: uppercase;
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.03em;
-    text-decoration: none;
-  }
-  .verifyngo-switch-current {
-    color: {{.AccentTextColor}};
-    background: {{.AccentColor}};
-    background: var(--cp-accent);
-  }
-  .verifyngo-switch a,
-  .verifyngo-switch a:visited {
-    color: {{.AccentColor}};
-    color: var(--cp-accent);
-    border: 1px solid {{.AccentColor}};
-    border: 1px solid var(--cp-accent);
-  }
-  .verifyngo-submit {
-    margin-top: 1rem;
-    padding: 0.7rem 1.6rem;
-    font-size: 1rem;
-    font-weight: 600;
-    color: {{.AccentTextColor}};
-    background: {{.AccentColor}};
-    background: var(--cp-accent);
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-  }
-  .verifyngo-submit:hover { filter: brightness(1.1); }
-  .verifyngo-jigsaw {
-    position: relative;
-    width: 100%;
-    max-width: 24rem;
-    margin: 0 auto;
-  }
-  .verifyngo-jigsaw img {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: 8px;
-  }
-  .verifyngo-jigsaw-grid {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(3, 1fr);
-  }
-  .verifyngo-tile-input {
-    position: absolute;
-    opacity: 0;
-    width: 1px;
-    height: 1px;
-  }
-  .verifyngo-tile {
-    position: relative;
-    cursor: pointer;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
-  }
-  .verifyngo-tile-input:checked + .verifyngo-tile {
-    box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 8px #000;
-  }
-  .verifyngo-tile-input:checked + .verifyngo-tile::after {
-    content: "\2713";
-    position: absolute;
-    top: 0.6rem;
-    right: 0.6rem;
-    width: 1.8rem;
-    height: 1.8rem;
-    line-height: 1.8rem;
-    border-radius: 50%;
-    text-align: center;
-    font-weight: 700;
-    color: #000;
-    background: #fff;
-  }
-  .verifyngo-tile-input:focus-visible + .verifyngo-tile {
-    outline: 3px solid var(--cp-accent);
-    outline-offset: -8px;
-  }
-  .verifyngo-sr {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  @keyframes verifyngo-reveal {
-    to { visibility: visible; }
-  }
-  @supports (animation-name: verifyngo-reveal) {
-    .verifyngo-trouble-delayed {
-      visibility: hidden;
-      animation: verifyngo-reveal 0s linear {{.TroubleDelaySeconds}}s forwards;
-    }
-  }
-  .verifyngo-alert {
-    background: rgba(220, 53, 69, 0.15);
-    border: 1px solid #dc3545;
-    color: var(--cp-text);
-    padding: 0.6rem 1rem;
-    border-radius: 8px;
-    margin-bottom: 1rem;
-    font-size: 0.95rem;
-    font-weight: 500;
-  }
-  cap-widget {
-    --cap-background: color-mix(in srgb, var(--cp-bg) 85%, white 6%);
-    --cap-border-color: color-mix(in srgb, var(--cp-text) 25%, transparent);
-    --cap-border-radius: 14px;
-    --cap-color: var(--cp-text);
-    --cap-font: var(--cp-font);
-    --cap-checkbox-border: 1px solid color-mix(in srgb, var(--cp-text) 35%, transparent);
-    --cap-checkbox-background: color-mix(in srgb, var(--cp-bg) 88%, white 5%);
-    --cap-spinner-color: var(--cp-accent);
-    --cap-spinner-background-color: color-mix(in srgb, var(--cp-bg) 85%, white 8%);
-    --cap-focus-ring: var(--cp-accent);
-    --cap-troubleshoot-color: var(--cp-accent);
-    {{if .CapCheckmark}}--cap-checkmark: {{.CapCheckmark}};{{end}}
-  }
-  @media (max-width: 380px) {
-    .verifyngo-switch-current,
-    .verifyngo-switch a,
-    .verifyngo-switch a:visited { font-size: 0.68rem; letter-spacing: 0; }
-    main.verifyngo-card { padding: 1.5rem 1.25rem; border-radius: 10px; }
-    .verifyngo-title { font-size: 1.2rem; }
-    .verifyngo-status { font-size: 0.9rem; }
-  }
-</style>
-{{if .CSSURL}}<link rel="stylesheet" href="{{.CSSURL}}">{{end}}
+{{template "styles" .}}
 </head><body class="verifyngo-challenge">
 <main class="verifyngo-card">
   {{if .LogoURL}}<img class="verifyngo-logo" src="{{.LogoURL}}" alt="">{{end}}
@@ -560,6 +310,260 @@ const challengeTpl = `<!DOCTYPE html>
 </footer>
 {{.TrapHTML}}
 </body></html>
+{{define "styles"}}{{if .FontURL}}<link rel="stylesheet" href="{{.FontURL}}">{{end}}
+<style nonce="{{.Nonce}}">
+  :root {
+    --cp-accent: {{.AccentColor}};
+    --cp-bg: {{.BackgroundColor}};
+    --cp-text: {{.TextColor}};
+    --cp-font: {{.FontFamily}};
+  }
+  * { box-sizing: border-box; }
+  button, input, select, textarea { font-family: inherit; }
+  :focus-visible {
+    outline: 2px solid var(--cp-accent);
+    outline-offset: 2px;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: {{.BackgroundColor}};
+    background: var(--cp-bg);
+    color: {{.TextColor}};
+    color: var(--cp-text);
+    font-family: var(--cp-font);
+  }
+  body.verifyngo-challenge {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+  }
+  main.verifyngo-card {
+    position: relative;
+    width: 100%;
+    max-width: 30rem;
+    text-align: center;
+    padding: 2rem 1.75rem;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--cp-bg) 85%, white 6%);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+  }
+  .verifyngo-logo {
+    max-width: 4rem;
+    width: 25%;
+    height: auto;
+    margin-bottom: 1rem;
+  }
+  .verifyngo-title {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--cp-accent);
+    margin: 0 0 0.75rem;
+  }
+  .verifyngo-status {
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: var(--cp-text);
+    margin: 0 0 1rem;
+  }
+  .verifyngo-status em { color: var(--cp-accent); font-style: normal; }
+  .verifyngo-widget {
+    margin: 1.25rem 0;
+  }
+  cap-widget, .cf-turnstile {
+    display: inline-block;
+    max-width: 100%;
+  }
+  details.verifyngo-details {
+    text-align: left;
+    margin: 1.25rem 0 0.5rem;
+    font-size: 0.85rem;
+    color: var(--cp-text);
+  }
+  details.verifyngo-details summary {
+    cursor: pointer;
+    color: var(--cp-accent);
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+  }
+  footer.verifyngo-footer {
+    text-align: center;
+    margin-top: 1rem;
+    font-size: 0.8rem;
+    color: var(--cp-text);
+  }
+  footer.verifyngo-footer a,
+  footer.verifyngo-footer a:visited {
+    color: var(--cp-accent);
+    text-decoration: underline;
+  }
+  .verifyngo-switch-wrap {
+    margin-top: 0.5rem;
+  }
+  .verifyngo-switch {
+    margin-top: 0.75rem;
+    font-size: 0.9rem;
+    color: var(--cp-text);
+  }
+  .verifyngo-switch-label {
+    display: block;
+    margin-bottom: 0.5rem;
+    text-align: center;
+  }
+  .verifyngo-switch-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr));
+    gap: 0.5rem;
+  }
+  .verifyngo-switch-current,
+  .verifyngo-switch a,
+  .verifyngo-switch a:visited {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.35rem 0.3rem;
+    border-radius: 12px;
+    text-align: center;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-decoration: none;
+  }
+  .verifyngo-switch-current {
+    color: {{.AccentTextColor}};
+    background: {{.AccentColor}};
+    background: var(--cp-accent);
+  }
+  .verifyngo-switch a,
+  .verifyngo-switch a:visited {
+    color: {{.AccentColor}};
+    color: var(--cp-accent);
+    border: 1px solid {{.AccentColor}};
+    border: 1px solid var(--cp-accent);
+  }
+  .verifyngo-submit {
+    display: inline-block;
+    text-decoration: none;
+    margin-top: 1rem;
+    padding: 0.7rem 1.6rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: {{.AccentTextColor}};
+    background: {{.AccentColor}};
+    background: var(--cp-accent);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .verifyngo-submit:hover { filter: brightness(1.1); }
+  .verifyngo-jigsaw {
+    position: relative;
+    width: 100%;
+    max-width: 24rem;
+    margin: 0 auto;
+  }
+  .verifyngo-jigsaw img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+  }
+  .verifyngo-jigsaw-grid {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+  }
+  .verifyngo-tile-input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+  .verifyngo-tile {
+    position: relative;
+    cursor: pointer;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+  }
+  .verifyngo-tile-input:checked + .verifyngo-tile {
+    box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 8px #000;
+  }
+  .verifyngo-tile-input:checked + .verifyngo-tile::after {
+    content: "\2713";
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    width: 1.8rem;
+    height: 1.8rem;
+    line-height: 1.8rem;
+    border-radius: 50%;
+    text-align: center;
+    font-weight: 700;
+    color: #000;
+    background: #fff;
+  }
+  .verifyngo-tile-input:focus-visible + .verifyngo-tile {
+    outline: 3px solid var(--cp-accent);
+    outline-offset: -8px;
+  }
+  .verifyngo-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @keyframes verifyngo-reveal {
+    to { visibility: visible; }
+  }
+  @supports (animation-name: verifyngo-reveal) {
+    .verifyngo-trouble-delayed {
+      visibility: hidden;
+      animation: verifyngo-reveal 0s linear {{.TroubleDelaySeconds}}s forwards;
+    }
+  }
+  .verifyngo-alert {
+    background: rgba(220, 53, 69, 0.15);
+    border: 1px solid #dc3545;
+    color: var(--cp-text);
+    padding: 0.6rem 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    font-size: 0.95rem;
+    font-weight: 500;
+  }
+  cap-widget {
+    --cap-background: color-mix(in srgb, var(--cp-bg) 85%, white 6%);
+    --cap-border-color: color-mix(in srgb, var(--cp-text) 25%, transparent);
+    --cap-border-radius: 14px;
+    --cap-color: var(--cp-text);
+    --cap-font: var(--cp-font);
+    --cap-checkbox-border: 1px solid color-mix(in srgb, var(--cp-text) 35%, transparent);
+    --cap-checkbox-background: color-mix(in srgb, var(--cp-bg) 88%, white 5%);
+    --cap-spinner-color: var(--cp-accent);
+    --cap-spinner-background-color: color-mix(in srgb, var(--cp-bg) 85%, white 8%);
+    --cap-focus-ring: var(--cp-accent);
+    --cap-troubleshoot-color: var(--cp-accent);
+    {{if .CapCheckmark}}--cap-checkmark: {{.CapCheckmark}};{{end}}
+  }
+  @media (max-width: 380px) {
+    .verifyngo-switch-current,
+    .verifyngo-switch a,
+    .verifyngo-switch a:visited { font-size: 0.68rem; letter-spacing: 0; }
+    main.verifyngo-card { padding: 1.5rem 1.25rem; border-radius: 10px; }
+    .verifyngo-title { font-size: 1.2rem; }
+    .verifyngo-status { font-size: 0.9rem; }
+  }
+</style>
+{{if .CSSURL}}<link rel="stylesheet" href="{{.CSSURL}}">{{end}}
+{{end}}
 {{define "replay"}}{{range .Replay}}<input type="hidden" name="__replay_{{.Name}}" value="{{.Value}}">{{end}}{{end}}`
 
 var tpl = template.Must(template.New("challenge").Parse(challengeTpl))
@@ -741,24 +745,16 @@ func serveChallenge(w http.ResponseWriter, r *http.Request, cfg *Config, apiURL,
 		w.Header().Set("Content-Security-Policy", buildCSP(cfg, nonce, scriptURL))
 	}
 	w.WriteHeader(http.StatusOK)
-	_ = tpl.Execute(w, map[string]interface{}{
+	data := brandingData(cfg, nonce)
+	for k, v := range map[string]interface{}{
 		"Provider":            provider,
 		"ErrorMsg":            errorMsg,
 		"ScriptURL":           scriptURL,
 		"CapAssetsURL":        cfg.Cap.AssetsURL,
 		"APIURL":              apiURL,
 		"SiteKey":             siteKeyForRequest(cfg, r),
-		"LogoURL":             cfg.Branding.LogoURL,
-		"CSSURL":              cfg.Branding.CSSURL,
-		"Title":               cfg.Branding.Title,
-		"AccentColor":         cfg.Branding.AccentColor,
-		"BackgroundColor":     cfg.Branding.BackgroundColor,
-		"TextColor":           cfg.Branding.TextColor,
-		"FontFamily":          cfg.Branding.FontFamily,
-		"FontURL":             cfg.Branding.FontURL,
 		"DetailsText":         cfg.Branding.DetailsText,
 		"ContactURL":          cfg.Branding.ContactURL,
-		"Lang":                cfg.Branding.Lang,
 		"RequestID":           id,
 		"TimedRemaining":      timedRemaining,
 		"TroubleNow":          troubleNow,
@@ -770,9 +766,6 @@ func serveChallenge(w http.ResponseWriter, r *http.Request, cfg *Config, apiURL,
 		"Replay":              replay,
 		"ProviderSwitcher":    switcher,
 		"WidgetTheme":         widgetTheme(cfg.Branding.BackgroundColor),
-		"AccentTextColor":     accentTextColor(cfg.Branding.AccentColor),
-		"CapCheckmark":        capCheckmark(cfg.Branding.AccentColor),
-		"Nonce":               nonce,
 		"SliderChallengeID":   sliderID,
 		"SliderSpots":         sliderSpotWidths,
 		"Sound":               template.URL(sound),
@@ -782,7 +775,27 @@ func serveChallenge(w http.ResponseWriter, r *http.Request, cfg *Config, apiURL,
 		"SliderPiece":         template.URL(sliderPiece),
 		"SliderPiecePct":      sliderPiecePct,
 		"SliderSwitchURL":     sliderSwitchURL,
-	})
+	} {
+		data[k] = v
+	}
+	_ = tpl.Execute(w, data)
+}
+
+func brandingData(cfg *Config, nonce string) map[string]interface{} {
+	return map[string]interface{}{
+		"LogoURL":         cfg.Branding.LogoURL,
+		"CSSURL":          cfg.Branding.CSSURL,
+		"Title":           cfg.Branding.Title,
+		"AccentColor":     cfg.Branding.AccentColor,
+		"BackgroundColor": cfg.Branding.BackgroundColor,
+		"TextColor":       cfg.Branding.TextColor,
+		"FontFamily":      cfg.Branding.FontFamily,
+		"FontURL":         cfg.Branding.FontURL,
+		"Lang":            cfg.Branding.Lang,
+		"AccentTextColor": accentTextColor(cfg.Branding.AccentColor),
+		"CapCheckmark":    capCheckmark(cfg.Branding.AccentColor),
+		"Nonce":           nonce,
+	}
 }
 
 func cspNonce() (string, error) {

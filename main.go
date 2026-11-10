@@ -781,7 +781,7 @@ func handleVerify(w http.ResponseWriter, r *http.Request, cfg *Config, store Sto
 	setVerifiedCookie(w, r, cfg)
 	clearPassiveCookie(w, r, cfg)
 	log.Printf("redirecting ip=%s to %s", logIP(cfg, ip), sanitizeForLog(returnTo))
-	finishVerify(w, r, returnTo)
+	finishVerify(w, r, cfg, returnTo, false)
 }
 
 func sliderClick(r *http.Request) (x, y float64, width int, ok bool) {
@@ -853,7 +853,7 @@ func handleSliderVerify(w http.ResponseWriter, r *http.Request, cfg *Config, sto
 	setVerifiedCookie(w, r, cfg)
 	clearPassiveCookie(w, r, cfg)
 	log.Printf("redirecting ip=%s to %s", logIP(cfg, ip), sanitizeForLog(returnTo))
-	finishPuzzle(w, r, cfg, returnTo)
+	finishVerify(w, r, cfg, returnTo, true)
 }
 
 func handleJigsawVerify(w http.ResponseWriter, r *http.Request, cfg *Config, store Store, ip net.IP, returnTo string) {
@@ -900,7 +900,7 @@ func handleJigsawVerify(w http.ResponseWriter, r *http.Request, cfg *Config, sto
 	resetWalkaways(store, r, cfg, ip)
 	setVerifiedCookie(w, r, cfg)
 	clearPassiveCookie(w, r, cfg)
-	finishPuzzle(w, r, cfg, returnTo)
+	finishVerify(w, r, cfg, returnTo, true)
 }
 
 func troubleTokenAt(r *http.Request, cfg *Config, at time.Time) string {
@@ -996,5 +996,5 @@ func handleTimedVerify(w http.ResponseWriter, r *http.Request, cfg *Config, stor
 	setVerifiedCookie(w, r, cfg)
 	clearPassiveCookie(w, r, cfg)
 	log.Printf("redirecting ip=%s to %s", logIP(cfg, ip), sanitizeForLog(returnTo))
-	finishVerify(w, r, returnTo)
+	finishVerify(w, r, cfg, returnTo, false)
 }

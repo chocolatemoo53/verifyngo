@@ -681,14 +681,47 @@ func TestReplayIgnoredWhenUnsafe(t *testing.T) {
 	}
 }
 
+func testBrandedConfig(t *testing.T) *Config {
+	t.Helper()
+	cfg, err := loadConfig(writeTempConfig(t, `{"cookie_secret": "abcdefghijklmnopqrstuvwxyz012345", "upstream_url": "http://127.0.0.1:1", "provider": "slider",
+		"branding": {"accent_color": "#5267A5", "background_color": "#101820", "logo_url": "/__static/logo.svg", "css_url": "/__static/site.css", "font_url": "https://fonts.example/css", "font_family": "Gabarito, sans-serif"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return cfg
+}
+
+func TestContinuePagesUseBranding(t *testing.T) {
+	cfg := testBrandedConfig(t)
+	for _, correct := range []bool{true, false} {
+		req := formPost("/__verify", url.Values{"__replay_q": {"cats"}}, "same-origin")
+		req.ParseForm()
+		w := httptest.NewRecorder()
+		finishVerify(w, req, cfg, "/search", correct)
+		page := w.Body.String()
+		for _, want := range []string{`class="verifyngo-challenge"`, `class="verifyngo-card"`, `src="/__static/logo.svg"`, `href="/__static/site.css"`, `href="https://fonts.example/css"`, "--cp-accent: #5267A5", "--cp-bg: #101820", "Gabarito"} {
+			if !strings.Contains(page, want) {
+				t.Errorf("correct=%v: page missing %s", correct, want)
+			}
+		}
+		csp := w.Header().Get("Content-Security-Policy")
+		if !strings.Contains(csp, "https://fonts.example") || !strings.Contains(csp, "media-src data:") {
+			t.Errorf("correct=%v: CSP must allow the branding and sound: %s", correct, csp)
+		}
+		if correct != strings.Contains(html.UnescapeString(page), soundCorrect) {
+			t.Errorf("correct=%v: wrong sound state", correct)
+		}
+	}
+}
+
 func TestFinishVerifyResubmits(t *testing.T) {
 	form := url.Values{"__replay_q": {"cats"}, "__replay_category_general": {"1"}, "return_to": {"/search"}}
 	req := formPost("/__verify", form, "same-origin")
 	req.ParseForm()
 	w := httptest.NewRecorder()
-	finishVerify(w, req, "/search")
+	finishVerify(w, req, testBrandedConfig(t), "/search", false)
 	page := w.Body.String()
-	if w.Code != http.StatusOK || !strings.Contains(page, `action="/search"`) || !strings.Contains(page, "<button type=\"submit\">Continue</button>") {
+	if w.Code != http.StatusOK || !strings.Contains(page, `action="/search"`) || !strings.Contains(page, `<button type="submit" class="verifyngo-submit">Continue</button>`) {
 		t.Fatalf("expected a resubmit page, got %d:\n%s", w.Code, page)
 	}
 	if got := hiddenInputs(page); got.Get("q") != "cats" || got.Get("category_general") != "1" || len(got) != 2 {
@@ -698,7 +731,7 @@ func TestFinishVerifyResubmits(t *testing.T) {
 	plain := formPost("/__verify", url.Values{"return_to": {"/search"}}, "same-origin")
 	plain.ParseForm()
 	w = httptest.NewRecorder()
-	finishVerify(w, plain, "/search")
+	finishVerify(w, plain, testBrandedConfig(t), "/search", false)
 	if w.Code != http.StatusFound || w.Header().Get("Location") != "/search" {
 		t.Errorf("without replay fields: got %d %q, want a redirect", w.Code, w.Header().Get("Location"))
 	}
@@ -706,7 +739,7 @@ func TestFinishVerifyResubmits(t *testing.T) {
 	cross := formPost("/__verify", form, "cross-site")
 	cross.ParseForm()
 	w = httptest.NewRecorder()
-	finishVerify(w, cross, "/search")
+	finishVerify(w, cross, testBrandedConfig(t), "/search", false)
 	if w.Code != http.StatusFound {
 		t.Errorf("cross-site verify must not resubmit, got %d", w.Code)
 	}

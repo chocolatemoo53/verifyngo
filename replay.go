@@ -87,70 +87,49 @@ func replayFields(v url.Values) []replayField {
 	return out
 }
 
-var resubmitTpl = template.Must(template.New("resubmit").Parse(`<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Continuing</title>
-<style nonce="{{.Nonce}}">body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0}button{font:inherit;padding:.6em 1.4em;cursor:pointer}</style>
-</head><body>
-<form id="resubmit" method="POST" action="{{.Action}}">
-{{range .Fields}}<input type="hidden" name="{{.Name}}" value="{{.Value}}">
-{{end}}<p>Verified. Sending your request again.</p>
-<button type="submit">Continue</button>
-</form>
-<script nonce="{{.Nonce}}">document.getElementById('resubmit').submit();</script>
-</body></html>`))
-
-func finishVerify(w http.ResponseWriter, r *http.Request, returnTo string) {
-	fields := replayFields(replayValues(r))
-	nonce, err := cspNonce()
-	if len(fields) == 0 || err != nil {
-		http.Redirect(w, r, returnTo, http.StatusFound)
-		return
-	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("Referrer-Policy", "no-referrer")
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'nonce-"+nonce+"'; form-action 'self'; frame-ancestors 'none'")
-	_ = resubmitTpl.Execute(w, map[string]interface{}{"Action": returnTo, "Fields": fields, "Nonce": nonce})
-}
-
-var correctTpl = template.Must(template.New("correct").Parse(`<!doctype html>
-<html lang="{{.Lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-{{if not .Fields}}<meta http-equiv="refresh" content="1;url={{.Action}}">{{end}}
-<title>That's correct.</title>
-<style nonce="{{.Nonce}}">body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center;background:{{.Background}};color:{{.Text}}}a{color:inherit}button{font:inherit;padding:.6em 1.4em;cursor:pointer}</style>
-</head><body>
-<main>
-<p role="status">That's correct.</p>
-<audio autoplay src="{{.Sound}}"></audio>
-{{if .Fields}}<form id="resubmit" method="POST" action="{{.Action}}">
-{{range .Fields}}<input type="hidden" name="{{.Name}}" value="{{.Value}}">
-{{end}}<button type="submit">Continue</button>
-</form>
-<script nonce="{{.Nonce}}">setTimeout(function(){document.getElementById('resubmit').submit();},900);</script>
-{{else}}<a href="{{.Action}}">Continue</a>{{end}}
+var continueTpl = template.Must(tpl.New("continue").Parse(`<!DOCTYPE html>
+<html lang="{{.Lang}}"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{if and .Correct (not .Fields)}}<meta http-equiv="refresh" content="1;url={{.Action}}">{{end}}
+<title>{{if .Correct}}That's correct.{{else}}Continuing{{end}}</title>
+{{template "styles" .}}
+</head><body class="verifyngo-challenge">
+<main class="verifyngo-card">
+  {{if .LogoURL}}<img class="verifyngo-logo" src="{{.LogoURL}}" alt="">{{end}}
+  <h1 class="verifyngo-title">{{if .Correct}}That's correct.{{else}}Verified{{end}}</h1>
+  <p class="verifyngo-status" role="status">{{if .Fields}}Sending your request again.{{else}}Taking you back now.{{end}}</p>
+  {{if .Sound}}<audio autoplay src="{{.Sound}}"></audio>{{end}}
+  {{if .Fields}}<form id="resubmit" method="POST" action="{{.Action}}">
+  {{range .Fields}}<input type="hidden" name="{{.Name}}" value="{{.Value}}">
+  {{end}}<button type="submit" class="verifyngo-submit">Continue</button>
+  </form>
+  <script nonce="{{.Nonce}}">setTimeout(function () { document.getElementById('resubmit').submit(); }, {{.Delay}});</script>
+  {{else}}<a class="verifyngo-submit" href="{{.Action}}">Continue</a>{{end}}
 </main>
 </body></html>`))
 
-func finishPuzzle(w http.ResponseWriter, r *http.Request, cfg *Config, returnTo string) {
+func finishVerify(w http.ResponseWriter, r *http.Request, cfg *Config, returnTo string, correct bool) {
+	fields := replayFields(replayValues(r))
 	nonce, err := cspNonce()
-	if err != nil {
-		finishVerify(w, r, returnTo)
+	if err != nil || (len(fields) == 0 && !correct) {
+		http.Redirect(w, r, returnTo, http.StatusFound)
 		return
+	}
+	data := brandingData(cfg, nonce)
+	data["Action"] = returnTo
+	data["Fields"] = fields
+	data["Correct"] = correct
+	data["Delay"] = 0
+	if correct {
+		data["Sound"] = template.URL(soundCorrect)
+		data["Delay"] = 900
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; media-src data:; script-src 'nonce-"+nonce+"'; style-src 'nonce-"+nonce+"'; form-action 'self'; frame-ancestors 'none'")
-	_ = correctTpl.Execute(w, map[string]interface{}{
-		"Action":     returnTo,
-		"Fields":     replayFields(replayValues(r)),
-		"Nonce":      nonce,
-		"Sound":      template.URL(soundCorrect),
-		"Lang":       cfg.Branding.Lang,
-		"Background": template.CSS(cfg.Branding.BackgroundColor),
-		"Text":       template.CSS(cfg.Branding.TextColor),
-	})
+	w.Header().Set("X-Frame-Options", "DENY")
+	w.Header().Set("Content-Security-Policy", buildCSP(cfg, nonce, ""))
+	_ = continueTpl.Execute(w, data)
 }
