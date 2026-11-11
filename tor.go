@@ -21,8 +21,13 @@ func torKind(r *http.Request, cfg *Config, ip net.IP) string {
 	if torCircuitNet.Contains(ip) {
 		return "onion"
 	}
-	if (ip.IsLoopback() || ip.IsPrivate()) && strings.HasSuffix(strings.ToLower(host), ".onion") {
-		return "onion"
+	if ip.IsLoopback() || ip.IsPrivate() {
+		switch host = strings.ToLower(host); {
+		case strings.HasSuffix(host, ".onion"):
+			return "onion"
+		case strings.HasSuffix(host, ".i2p"):
+			return "i2p"
+		}
 	}
 	if trie, ok := cfg.torExits.Load().(*ipTrie); ok && trie.Contains(ip) {
 		return "exit"
@@ -31,7 +36,7 @@ func torKind(r *http.Request, cfg *Config, ip net.IP) string {
 }
 
 func sharedTorIP(kind string, ip net.IP) bool {
-	return kind == "exit" || (kind == "onion" && !torCircuitNet.Contains(ip))
+	return kind == "exit" || kind == "i2p" || (kind == "onion" && !torCircuitNet.Contains(ip))
 }
 
 func clientNetwork(ip net.IP) string {

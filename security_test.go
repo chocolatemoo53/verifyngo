@@ -1624,3 +1624,24 @@ func TestCookieIsSecureExceptOnI2P(t *testing.T) {
 		}
 	}
 }
+
+func TestI2PVisitorsGetSliderAndSharedIP(t *testing.T) {
+	cfg := &Config{}
+	cfg.Slider.Enabled = true
+	cfg.Cap.SiteKey = "k"
+	for host, want := range map[string]string{"abcdefgh.b32.i2p": "i2p", "abc.onion": "onion", "yt.chocolatemoo53.com": ""} {
+		r := httptest.NewRequest("GET", "http://"+host+"/", nil)
+		ip := net.ParseIP("127.0.0.1")
+		if got := torKind(r, cfg, ip); got != want {
+			t.Errorf("%s: kind %q, want %q", host, got, want)
+		}
+		if want != "" && !sharedTorIP(want, ip) {
+			t.Errorf("%s: loopback must count as a shared address", host)
+		}
+	}
+	r := httptest.NewRequest("GET", "http://abcdefgh.b32.i2p/", nil)
+	r.RemoteAddr = "127.0.0.1:1234"
+	if got := chosenProvider(cfg, r); got != "slider" {
+		t.Errorf("I2P visitor got %q, want slider", got)
+	}
+}
