@@ -125,7 +125,7 @@ func clientIP(r *http.Request, cfg *Config) (net.IP, bool) {
 			if i > 0 && cfg.compiledTrustedProxies.contains(parsed) {
 				continue
 			}
-			return parsed, true
+			return i2pAddress(r, parsed), true
 		}
 	}
 	return connectingIP, false

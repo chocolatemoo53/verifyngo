@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"log"
 	"net"
@@ -13,6 +14,20 @@ const torExitListURL = "https://check.torproject.org/torbulkexitlist"
 
 var torCircuitNet = &net.IPNet{IP: net.ParseIP("fc00:dead:beef:4dad::"), Mask: net.CIDRMask(64, 128)}
 
+var i2pDestNet = &net.IPNet{IP: net.ParseIP("fc00:dead:beef:4d2f::"), Mask: net.CIDRMask(64, 128)}
+
+func i2pAddress(r *http.Request, ip net.IP) net.IP {
+	hash := r.Header.Get("X-I2P-DestHash")
+	if hash == "" || !(ip.IsLoopback() || ip.IsPrivate()) || !isI2PHost(r.Host) {
+		return ip
+	}
+	sum := sha256.Sum256([]byte(hash))
+	addr := make(net.IP, net.IPv6len)
+	copy(addr, i2pDestNet.IP.To16()[:8])
+	copy(addr[8:], sum[:8])
+	return addr
+}
+
 func torKind(r *http.Request, cfg *Config, ip net.IP) string {
 	host := r.Host
 	if h, _, err := net.SplitHostPort(host); err == nil {
@@ -20,6 +35,9 @@ func torKind(r *http.Request, cfg *Config, ip net.IP) string {
 	}
 	if torCircuitNet.Contains(ip) {
 		return "onion"
+	}
+	if i2pDestNet.Contains(ip) {
+		return "i2p"
 	}
 	if ip.IsLoopback() || ip.IsPrivate() {
 		switch host = strings.ToLower(host); {
@@ -36,11 +54,11 @@ func torKind(r *http.Request, cfg *Config, ip net.IP) string {
 }
 
 func sharedTorIP(kind string, ip net.IP) bool {
-	return kind == "exit" || kind == "i2p" || (kind == "onion" && !torCircuitNet.Contains(ip))
+	return kind == "exit" || (kind == "i2p" && !i2pDestNet.Contains(ip)) || (kind == "onion" && !torCircuitNet.Contains(ip))
 }
 
 func clientNetwork(ip net.IP) string {
-	if torCircuitNet.Contains(ip) {
+	if torCircuitNet.Contains(ip) || i2pDestNet.Contains(ip) {
 		return ip.String()
 	}
 	return anonymizeIP(ip).String()

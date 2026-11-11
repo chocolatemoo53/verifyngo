@@ -1645,3 +1645,35 @@ func TestI2PVisitorsGetSliderAndSharedIP(t *testing.T) {
 		t.Errorf("I2P visitor got %q, want slider", got)
 	}
 }
+
+func TestEachI2PDestinationGetsItsOwnAddress(t *testing.T) {
+	req := func(host, hash string) *http.Request {
+		r := httptest.NewRequest("GET", "http://"+host+"/", nil)
+		if hash != "" {
+			r.Header.Set("X-I2P-DestHash", hash)
+		}
+		return r
+	}
+	lo := net.ParseIP("127.0.0.1")
+	a := i2pAddress(req("x.b32.i2p", "aaaa"), lo)
+	b := i2pAddress(req("x.b32.i2p", "bbbb"), lo)
+	if !i2pDestNet.Contains(a) || !i2pDestNet.Contains(b) || a.Equal(b) {
+		t.Fatalf("got %v and %v", a, b)
+	}
+	if again := i2pAddress(req("x.b32.i2p", "aaaa"), lo); !again.Equal(a) {
+		t.Fatalf("same destination must keep its address, got %v then %v", a, again)
+	}
+	if kind := torKind(req("x.b32.i2p", "aaaa"), &Config{}, a); kind != "i2p" || sharedTorIP(kind, a) {
+		t.Fatalf("a destination address must be i2p and not shared, got %q", kind)
+	}
+	if clientNetwork(a) == clientNetwork(b) {
+		t.Fatalf("destinations must not share a network")
+	}
+	public := net.ParseIP("203.0.113.9")
+	if got := i2pAddress(req("x.b32.i2p", "aaaa"), public); !got.Equal(public) {
+		t.Fatalf("a public address must not be replaced, got %v", got)
+	}
+	if got := i2pAddress(req("yt.chocolatemoo53.com", "aaaa"), lo); !got.Equal(lo) {
+		t.Fatalf("a clearnet host must not be replaced, got %v", got)
+	}
+}
