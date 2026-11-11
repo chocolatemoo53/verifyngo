@@ -16,6 +16,11 @@ const (
 	cookieScopePassive = "passive"
 )
 
+func isI2PHost(host string) bool {
+	host, _, _ = strings.Cut(host, ":")
+	return strings.HasSuffix(strings.ToLower(host), ".i2p")
+}
+
 func isSecureRequest(r *http.Request, cfg *Config) bool {
 	if r.TLS != nil {
 		return true
@@ -120,7 +125,7 @@ func newCookie(r *http.Request, cfg *Config, name, value string, expiry time.Tim
 		Path:     "/",
 		Expires:  expiry,
 		HttpOnly: true,
-		Secure:   true,
+		Secure:   !isI2PHost(r.Host),
 		SameSite: http.SameSiteLaxMode,
 	}
 

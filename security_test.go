@@ -1609,3 +1609,18 @@ func TestSliderAccessibleMarkupAndAlert(t *testing.T) {
 		t.Error("slider description must precede slider input in DOM order")
 	}
 }
+
+func TestCookieIsSecureExceptOnI2P(t *testing.T) {
+	for host, want := range map[string]bool{
+		"yt.chocolatemoo53.com":             true,
+		"abc.onion":                         true,
+		"abcdefgh.b32.i2p":                  false,
+		"abcdefgh.b32.i2p:80":               false,
+		"yt.chocolatemoo53.com.i2p.example": true,
+	} {
+		r := httptest.NewRequest("GET", "http://"+host+"/", nil)
+		if got := newCookie(r, &Config{}, "n", "v", time.Time{}).Secure; got != want {
+			t.Errorf("%s: Secure=%v, want %v", host, got, want)
+		}
+	}
+}
