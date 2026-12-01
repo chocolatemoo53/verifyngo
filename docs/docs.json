@@ -38,6 +38,8 @@
               "protection/bypass-paths",
               "protection/progressive",
               "protection/form-submissions",
+              "protection/puzzles",
+              "protection/having-trouble",
               "protection/walk-aways",
               "protection/cookies",
               "protection/tls-fingerprinting",
