@@ -1,0 +1,8 @@
+---
+title: "Having trouble"
+description: "Let stuck visitors wait 15 seconds instead of solving a challenge"
+---
+
+A "Having trouble?" section appears on a challenge page after a minute, or right away once a visitor has made 3 attempts, counting page loads, failed answers and switched captchas. It lets them wait 15 seconds instead of completing the check, and it is not a captcha option. The delay is enforced by the server with a signed timestamp. The minute is revealed with CSS, so browsers that lack it show the section immediately, though the server still holds them to the same rules.
+
+A meta refresh finishes the wait without scripts or a button press, and clients that do not follow it never get through. If a form submission is pending, a refresh would lose it, so the page submits itself with JavaScript and otherwise keeps a Continue button. A determined bot can also wait, so this keeps people moving rather than stopping targeted automation.
