@@ -418,7 +418,13 @@ func main() {
 
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		rules, loaded := rulesBox.Load().([]compiledRule)
-		metricDecisions.WithLabelValues(handleRequest(w, r, cfg, rules, loaded, passivePaths, bypassPaths, alwaysPassPaths, store, blacklistBox, upstream)).Inc()
+		decision := handleRequest(w, r, cfg, rules, loaded, passivePaths, bypassPaths, alwaysPassPaths, store, blacklistBox, upstream)
+		metricDecisions.WithLabelValues(decision).Inc()
+		if passedDecisions[decision] && isVideoPath(cleanPathForMatch(r.URL.Path)) {
+			if ip, _ := clientIP(r, cfg); ip != nil {
+				viewers.add(ip, time.Now())
+			}
+		}
 	})
 
 	log.Printf("listening on %s, proxying to %s (provider=%s)", cfg.ListenAddr, cfg.UpstreamURL, cfg.Provider)

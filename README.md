@@ -226,5 +226,6 @@ scrape_configs:
 | `verifyngo_blocklist_entries` | | Entries in the AbuseIPDB blocklist |
 | `verifyngo_tor_requests_total` | `kind` | Requests over Tor, `onion` or `exit` |
 | `verifyngo_tor_exits` | | Addresses in the Tor exit list |
+| `verifyngo_viewers_today` | | Distinct addresses let through to `/watch`, `/embed/` or `/api/v1/videos/` since 00:00 UTC, by IPv4 address or IPv6 /64, hashed with a key that changes daily and is never stored |
 
 Go runtime and process metrics (`go_*`, `process_*`) are included. Policy rules are labeled by their `name`, and unnamed rules as `rule-N` by position.
