@@ -107,7 +107,7 @@ Every challenge served counts as a walk-away, and `walkaway.threshold` walk-away
 
 ## Cookies
 
-The verified and passive cookies are signed together with the browser's `User-Agent`. A cookie copied to another client, or kept after the browser's user agent or language changes, stops working and that client is challenged again. When TLS fingerprinting is enabled, they are also bound to the client's cipher list, the part of JA4 that stays the same across resumed connections. A cookie copied from a browser into a script fails even if the script fakes the user agent. A request without a fingerprint header is checked against the user agent only, so a connection the proxy cannot fingerprint is not challenged in a loop. Cookies issued before this change are no longer accepted, so every visitor solves one new challenge after upgrading.
+The verified and passive cookies are signed together with the browser's `User-Agent`. A cookie copied to another client, or kept after the browser's user agent changes, stops working and that client is challenged again. When TLS fingerprinting is enabled, they are also bound to the client's cipher list, the part of JA4 that stays the same across resumed connections. A cookie copied from a browser into a script fails even if the script fakes the user agent. A request without a fingerprint header is checked against the user agent only, so a connection the proxy cannot fingerprint is not challenged in a loop. The language is not part of the signature, because some in-app browsers send `Accept-Language` when they submit the challenge and leave it out on the next page. Cookies issued by older versions stay valid until they expire.
 
 ## Persistence 
 
