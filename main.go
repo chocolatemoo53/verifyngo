@@ -607,19 +607,19 @@ func handleRequest(w http.ResponseWriter, r *http.Request, cfg *Config, rules []
 	if !resolved {
 		requestURI := r.URL.RequestURI()
 		log.Printf("unresolved proxy %s: serving challenge without walkaway tracking (%s)", logIP(cfg, ip), sanitizeForLog(stripQuery(requestURI)))
-		serveChallenge(w, r, cfg, cfg.Cap.APIURL, logIP(cfg, ip), requestURI, "", true)
+		serveChallenge(w, r, cfg, cfg.Cap.APIURL, logIP(cfg, ip), requestURI, "")
 		return "challenge"
 	}
 
 	requestURI := r.URL.RequestURI()
 	if shared {
-		serveChallenge(w, r, cfg, cfg.Cap.APIURL, logIP(cfg, ip), requestURI, "", false)
+		serveChallenge(w, r, cfg, cfg.Cap.APIURL, logIP(cfg, ip), requestURI, "")
 		return "challenge"
 	}
 	if _, err := r.Cookie(switchCookie); err == nil {
 		http.SetCookie(w, newCookie(r, cfg, switchCookie, "", time.Unix(0, 0)))
 		if store.IncrWalkaway("switch:"+ipStr, cfg.Walkaway.TTL.Duration) <= switchAllowance {
-			serveChallenge(w, r, cfg, cfg.Cap.APIURL, logIP(cfg, ip), requestURI, "", false)
+			serveChallenge(w, r, cfg, cfg.Cap.APIURL, logIP(cfg, ip), requestURI, "")
 			return "challenge"
 		}
 	}
@@ -649,7 +649,7 @@ func handleRequest(w http.ResponseWriter, r *http.Request, cfg *Config, rules []
 		serveBannedPage(w, r, cfg)
 		return "banned"
 	}
-	serveChallenge(w, r, cfg, cfg.Cap.APIURL, logIP(cfg, ip), requestURI, "", count == 1)
+	serveChallenge(w, r, cfg, cfg.Cap.APIURL, logIP(cfg, ip), requestURI, "")
 	return "challenge"
 }
 
@@ -702,7 +702,7 @@ func retryChallenge(w http.ResponseWriter, r *http.Request, cfg *Config, store S
 	} else if penalty == penaltyWalkaway {
 		errorMsg = "Verification timed out or was too fast. Please try again."
 	}
-	serveChallenge(w, r, cfg, cfg.Cap.APIURL, logIP(cfg, ip), returnTo, errorMsg, false)
+	serveChallenge(w, r, cfg, cfg.Cap.APIURL, logIP(cfg, ip), returnTo, errorMsg)
 }
 
 func handleVerify(w http.ResponseWriter, r *http.Request, cfg *Config, store Store) {
@@ -745,11 +745,11 @@ func handleVerify(w http.ResponseWriter, r *http.Request, cfg *Config, store Sto
 	}
 
 	if waitDenied {
-		serveChallenge(w, r, cfg, cfg.Cap.APIURL, logIP(cfg, ip), returnTo, "Try this check first.", false)
+		serveChallenge(w, r, cfg, cfg.Cap.APIURL, logIP(cfg, ip), returnTo, "Try this check first.")
 		return
 	}
 
-	log.Printf("verify start ip=%s provider=%s return_to=%s token_len=%d", logIP(cfg, ip), provider, sanitizeForLog(returnTo), len(token))
+	log.Printf("verify start ip=%s provider=%s browser=%s return_to=%s token_len=%d", logIP(cfg, ip), provider, browserCode(r), sanitizeForLog(returnTo), len(token))
 
 	if waitRequested(r) {
 		handleTimedVerify(w, r, cfg, store, ip, returnTo)
@@ -808,7 +808,7 @@ func handleSliderVerify(w http.ResponseWriter, r *http.Request, cfg *Config, sto
 	x, y, shown, clicked := sliderClick(r)
 	if clicked && x == 0 && y == 0 {
 		store.IncrWalkaway("load:"+ipStr, cfg.Walkaway.TTL.Duration)
-		serveChallenge(w, r, cfg, cfg.Cap.APIURL, logIP(cfg, ip), returnTo, "This puzzle needs a mouse or touch. Other options are below.", false)
+		serveChallenge(w, r, cfg, cfg.Cap.APIURL, logIP(cfg, ip), returnTo, "This puzzle needs a mouse or touch. Other options are below.")
 		return
 	}
 	natural := cfg.sliderChallenges.spotWidth(captchaID)
@@ -872,7 +872,7 @@ func handleJigsawVerify(w http.ResponseWriter, r *http.Request, cfg *Config, sto
 		b, errB = strconv.Atoi(tiles[1])
 	}
 	if len(tiles) != 2 || errA != nil || errB != nil || a == b || a < 0 || b < 0 || a > 8 || b > 8 {
-		serveChallenge(w, r, cfg, cfg.Cap.APIURL, logIP(cfg, ip), returnTo, "Select two tiles.", false)
+		serveChallenge(w, r, cfg, cfg.Cap.APIURL, logIP(cfg, ip), returnTo, "Select two tiles.")
 		return
 	}
 
@@ -979,7 +979,7 @@ func handleTimedVerify(w http.ResponseWriter, r *http.Request, cfg *Config, stor
 	}
 
 	if captchaID == "" {
-		serveChallenge(w, r, cfg, cfg.Cap.APIURL, logIP(cfg, ip), returnTo, "", false)
+		serveChallenge(w, r, cfg, cfg.Cap.APIURL, logIP(cfg, ip), returnTo, "")
 		return
 	}
 
@@ -987,12 +987,12 @@ func handleTimedVerify(w http.ResponseWriter, r *http.Request, cfg *Config, stor
 	if !ok {
 		metricChallenges.WithLabelValues("timed", "failed").Inc()
 		log.Printf("timed verify failed ip=%s id=%v", logIP(cfg, ip), sanitizeForLog(captchaID))
-		serveChallenge(w, r, cfg, cfg.Cap.APIURL, logIP(cfg, ip), returnTo, "That wait expired. Please wait again.", false)
+		serveChallenge(w, r, cfg, cfg.Cap.APIURL, logIP(cfg, ip), returnTo, "That wait expired. Please wait again.")
 		return
 	}
 	if remaining > 0 {
 		metricChallenges.WithLabelValues("timed", "early").Inc()
-		serveChallenge(w, r, cfg, cfg.Cap.APIURL, logIP(cfg, ip), returnTo, "Almost there. Your wait is still running.", false)
+		serveChallenge(w, r, cfg, cfg.Cap.APIURL, logIP(cfg, ip), returnTo, "Almost there. Your wait is still running.")
 		return
 	}
 

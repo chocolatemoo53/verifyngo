@@ -596,11 +596,9 @@ func providerDisplayName(p string) string {
 	}
 }
 
-func serveChallenge(w http.ResponseWriter, r *http.Request, cfg *Config, apiURL, ip, requestURI, errorMsg string, logServed bool) {
+func serveChallenge(w http.ResponseWriter, r *http.Request, cfg *Config, apiURL, ip, requestURI, errorMsg string) {
 	id := requestID()
-	if logServed {
-		log.Printf("challenge served id=%s ip=%s path=%s", id, ip, requestURI)
-	}
+	log.Printf("challenge served id=%s ip=%s cookie=%s browser=%s path=%s", id, ip, cookieState(r, cfg), browserCode(r), sanitizeForLog(requestURI))
 
 	replay := replayFields(replayValues(r))
 	provider := providerForRequest(cfg, r)

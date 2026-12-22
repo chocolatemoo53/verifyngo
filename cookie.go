@@ -188,3 +188,20 @@ func hasValidCookie(r *http.Request, cfg *Config) bool {
 
 	return validCookieValue(r, cfg, c.Value, cookieScopeFull)
 }
+
+func cookieState(r *http.Request, cfg *Config) string {
+	c, err := r.Cookie(cfg.CookieName)
+	if err != nil {
+		return "none"
+	}
+	expiry, _, _ := strings.Cut(c.Value, ".")
+	if n, err := strconv.ParseInt(expiry, 10, 64); err != nil || time.Now().Unix() > n {
+		return "expired"
+	}
+	return "refused"
+}
+
+func browserCode(r *http.Request) string {
+	sum := sha256.Sum256([]byte(r.UserAgent()))
+	return hex.EncodeToString(sum[:4])
+}

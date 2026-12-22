@@ -282,6 +282,25 @@ func TestCookieSurvivesLanguageChange(t *testing.T) {
 	}
 }
 
+func TestCookieState(t *testing.T) {
+	cfg, _, _ := testServer(t, testConfig)
+	req := httptest.NewRequest("GET", "/", nil)
+	if got := cookieState(req, cfg); got != "none" {
+		t.Errorf("no cookie: got %q", got)
+	}
+	for value, want := range map[string]string{
+		"junk": "expired",
+		signCookie(cfg.CookieSecret, time.Now().Add(-time.Minute), cookieScopeFull, "", "TV"): "expired",
+		signCookie(cfg.CookieSecret, time.Now().Add(time.Hour), cookieScopeFull, "", "TV"):    "refused",
+	} {
+		req := httptest.NewRequest("GET", "/", nil)
+		req.AddCookie(&http.Cookie{Name: cfg.CookieName, Value: value})
+		if got := cookieState(req, cfg); got != want {
+			t.Errorf("%q: got %q, want %q", value, got, want)
+		}
+	}
+}
+
 func TestCookieBoundToTLS(t *testing.T) {
 	const secret = "0123456789abcdef0123456789abcdef"
 	const binding = "Mozilla/5.0 Chrome/141.0.0.0\nen-US"
@@ -1616,7 +1635,7 @@ func TestSliderAccessibleMarkupAndAlert(t *testing.T) {
 
 	req := httptest.NewRequest("GET", "/test", nil)
 	w := httptest.NewRecorder()
-	serveChallenge(w, req, cfg, "", "203.0.113.1", "/test", "Incorrect answer, please try again.", false)
+	serveChallenge(w, req, cfg, "", "203.0.113.1", "/test", "Incorrect answer, please try again.")
 	body := w.Body.String()
 
 	if !strings.Contains(body, `role="alert"`) || !strings.Contains(body, "Incorrect answer, please try again.") {
