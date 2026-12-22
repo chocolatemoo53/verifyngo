@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"io"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -34,7 +35,18 @@ func isSecureRequest(r *http.Request, cfg *Config) bool {
 	return false
 }
 
+var browserEngines = []*regexp.Regexp{
+	regexp.MustCompile(`Firefox/\d+`),
+	regexp.MustCompile(`Chrom(?:e|ium)/\d+`),
+	regexp.MustCompile(`AppleWebKit/\d+`),
+}
+
 func cookieBinding(r *http.Request) string {
+	for _, engine := range browserEngines {
+		if m := engine.FindString(r.UserAgent()); m != "" {
+			return m
+		}
+	}
 	return r.UserAgent()
 }
 
@@ -103,7 +115,7 @@ func issueCookieValue(r *http.Request, cfg *Config, expiry time.Time, scope stri
 
 func validCookieValue(r *http.Request, cfg *Config, value, scope string) bool {
 	tls := tlsCipherHash(r, cfg)
-	withLanguage := cookieBinding(r) + "\n" + r.Header.Get("Accept-Language")
+	withLanguage := r.UserAgent() + "\n" + r.Header.Get("Accept-Language")
 	return verifyCookie(cfg.CookieSecret, value, scope, tls, cookieBinding(r)) ||
 		verifyCookie(cfg.CookieSecret, value, scope, tls, withLanguage)
 }

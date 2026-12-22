@@ -282,6 +282,45 @@ func TestCookieSurvivesLanguageChange(t *testing.T) {
 	}
 }
 
+func TestCookieSurvivesUserAgentVariants(t *testing.T) {
+	cfg, _, _ := testServer(t, testConfig)
+	request := func(agent string) *http.Request {
+		req := httptest.NewRequest("GET", "/", nil)
+		req.Header.Set("User-Agent", agent)
+		return req
+	}
+	const (
+		form     = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36"
+		page     = "Mozilla/5.0 (Linux; Android 12; SM-A415F Build/SP1A.210812.016; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Mobile Safari/537.36"
+		newer    = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36"
+		safari   = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.4 Safari/605.1.15"
+		macInApp = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)"
+		firefox  = "Mozilla/5.0 (X11; Linux x86_64; rv:162.0) Gecko/20100101 Firefox/162.0"
+		script   = "python-requests/2.32"
+	)
+	cases := []struct {
+		issued, used string
+		want         bool
+	}{
+		{form, page, true},
+		{page, form, true},
+		{safari, macInApp, true},
+		{firefox, firefox, true},
+		{script, script, true},
+		{form, newer, false},
+		{form, safari, false},
+		{form, firefox, false},
+		{form, script, false},
+		{script, "curl/8.0", false},
+	}
+	for _, c := range cases {
+		cookie := issueCookieValue(request(c.issued), cfg, time.Now().Add(time.Hour), cookieScopeFull)
+		if got := validCookieValue(request(c.used), cfg, cookie, cookieScopeFull); got != c.want {
+			t.Errorf("issued to %q, used by %q: got %v, want %v", c.issued, c.used, got, c.want)
+		}
+	}
+}
+
 func TestCookieState(t *testing.T) {
 	cfg, _, _ := testServer(t, testConfig)
 	req := httptest.NewRequest("GET", "/", nil)
