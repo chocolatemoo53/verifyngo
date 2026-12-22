@@ -230,17 +230,14 @@ func TestClientFingerprintTrust(t *testing.T) {
 func TestCookieBoundToBrowser(t *testing.T) {
 	const secret = "0123456789abcdef0123456789abcdef"
 	expiry := time.Now().Add(time.Hour)
-	chrome := "Mozilla/5.0 Chrome/141.0.0.0\nen-US,en;q=0.9"
+	chrome := "Mozilla/5.0 Chrome/141.0.0.0"
 	value := signCookie(secret, expiry, cookieScopeFull, "", chrome)
 
 	if !verifyCookie(secret, value, cookieScopeFull, "", chrome) {
 		t.Error("cookie must verify for the browser it was issued to")
 	}
-	if verifyCookie(secret, value, cookieScopeFull, "", "python-requests/2.32\nen-US,en;q=0.9") {
+	if verifyCookie(secret, value, cookieScopeFull, "", "python-requests/2.32") {
 		t.Error("cookie must not verify for a different user agent")
-	}
-	if verifyCookie(secret, value, cookieScopeFull, "", "Mozilla/5.0 Chrome/141.0.0.0\nde-DE") {
-		t.Error("cookie must not verify for a different language")
 	}
 	if verifyCookie(secret, value, cookieScopePassive, "", chrome) {
 		t.Error("cookie must not verify for another scope")
@@ -251,6 +248,37 @@ func TestCookieBoundToBrowser(t *testing.T) {
 	parts := strings.Split(value, ".")
 	if verifyCookie(secret, parts[0]+"."+parts[1]+"."+parts[3], cookieScopeFull, "", chrome) {
 		t.Error("cookie in the old format must not verify")
+	}
+}
+
+func TestCookieSurvivesLanguageChange(t *testing.T) {
+	cfg, _, _ := testServer(t, testConfig)
+	request := func(agent, language string) *http.Request {
+		req := httptest.NewRequest("GET", "/", nil)
+		req.Header.Set("User-Agent", agent)
+		if language != "" {
+			req.Header.Set("Accept-Language", language)
+		}
+		return req
+	}
+	expiry := time.Now().Add(time.Hour)
+	for _, scope := range []string{cookieScopeFull, cookieScopePassive} {
+		cookie := issueCookieValue(request("TV", "pl-PL"), cfg, expiry, scope)
+		for _, language := range []string{"pl-PL", "", "de-DE"} {
+			if !validCookieValue(request("TV", language), cfg, cookie, scope) {
+				t.Errorf("cookie must verify when the language becomes %q", language)
+			}
+			if validCookieValue(request("Other", language), cfg, cookie, scope) {
+				t.Errorf("cookie must not verify for a different user agent with language %q", language)
+			}
+		}
+	}
+	old := signCookie(cfg.CookieSecret, expiry, cookieScopeFull, "", "TV\npl-PL")
+	if !validCookieValue(request("TV", "pl-PL"), cfg, old, cookieScopeFull) {
+		t.Error("a cookie issued before the language was dropped must stay valid")
+	}
+	if validCookieValue(request("TV", ""), cfg, old, cookieScopeFull) || validCookieValue(request("Other", "pl-PL"), cfg, old, cookieScopeFull) {
+		t.Error("an older cookie must stay bound to its language and browser")
 	}
 }
 

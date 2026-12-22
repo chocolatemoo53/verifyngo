@@ -35,7 +35,7 @@ func isSecureRequest(r *http.Request, cfg *Config) bool {
 }
 
 func cookieBinding(r *http.Request) string {
-	return r.UserAgent() + "\n" + r.Header.Get("Accept-Language")
+	return r.UserAgent()
 }
 
 func troubleBinding(r *http.Request, cfg *Config) string {
@@ -102,7 +102,10 @@ func issueCookieValue(r *http.Request, cfg *Config, expiry time.Time, scope stri
 }
 
 func validCookieValue(r *http.Request, cfg *Config, value, scope string) bool {
-	return verifyCookie(cfg.CookieSecret, value, scope, tlsCipherHash(r, cfg), cookieBinding(r))
+	tls := tlsCipherHash(r, cfg)
+	withLanguage := cookieBinding(r) + "\n" + r.Header.Get("Accept-Language")
+	return verifyCookie(cfg.CookieSecret, value, scope, tls, cookieBinding(r)) ||
+		verifyCookie(cfg.CookieSecret, value, scope, tls, withLanguage)
 }
 
 func browserMismatch(r *http.Request, cfg *Config) string {
