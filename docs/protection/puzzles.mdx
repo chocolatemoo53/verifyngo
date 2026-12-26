@@ -1,0 +1,18 @@
+---
+title: "Puzzles"
+description: "The click-the-slot and tile puzzles served when the slider is enabled"
+---
+
+## Click-the-slot puzzle
+
+The slider puzzle shows a piece and a picture with marked slots, and the visitor clicks the slot the piece fits. It uses a native image button, so it needs no JavaScript and the click position is handled on the server. Agents that act on page elements rather than screen coordinates can only click the center of the image, and the correct slot never covers the center. `slider.tolerance` sets how forgiving a click is: half of it is allowed outside the slot.
+
+Where JavaScript runs, visitors can also drag the piece onto the slot. The drop is sent as the same position a click would send, so the answer never reaches the browser.
+
+A keyboard cannot choose a position inside an image, so keyboard users are pointed to the other options. A script that analyzes the picture can still solve it, so this is a barrier to general agents rather than targeted bots.
+
+## Tile puzzle
+
+When the slider is enabled (`slider.enabled`), visitors can also choose a tile puzzle: a picture cut into nine tiles with two swapped, solved by selecting those two tiles. It works without JavaScript and by keyboard. In the MCA-Bench study, general vision models almost never solved this kind of task, but a script written for it can, so treat it as a barrier to general AI agents rather than targeted bots.
+
+Correct and wrong results play short, original sounds in the style of 90s desktop alerts where the browser allows autoplay.
